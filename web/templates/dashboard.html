@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Polymarket Insider Scanner</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <header>
+        <h1>Polymarket Insider Trade Scanner</h1>
+        <p class="subtitle">
+            Scan: {{ scan.scan_start.strftime('%Y-%m-%d %H:%M') }} &ndash; {{ scan.scan_end.strftime('%H:%M') }} UTC
+            &middot; Lookback: {{ scan.lookback_days }}d
+            &middot; Scanned: {{ scan.total_wallets_scanned }} wallets
+        </p>
+    </header>
+
+    <section class="controls">
+        <form method="get" action="/">
+            <label>Lookback (days): <input type="number" name="days" value="{{ scan.lookback_days }}" min="1" max="365"></label>
+            <label>Min confidence: <input type="number" name="min_confidence" value="25" min="0" max="100" step="5"></label>
+            <button type="submit">Scan</button>
+        </form>
+    </section>
+
+    <section class="summary-cards">
+        <div class="card high">
+            <div class="count">{{ high | length }}</div>
+            <div class="label">HIGH</div>
+        </div>
+        <div class="card medium">
+            <div class="count">{{ medium | length }}</div>
+            <div class="label">MEDIUM</div>
+        </div>
+        <div class="card low">
+            <div class="count">{{ low | length }}</div>
+            <div class="label">LOW</div>
+        </div>
+        <div class="card total">
+            <div class="count">{{ scan.flagged_wallets | length }}</div>
+            <div class="label">TOTAL</div>
+        </div>
+    </section>
+
+    <section class="results">
+        <table>
+            <thead>
+                <tr>
+                    <th>Confidence</th>
+                    <th>Wallet</th>
+                    <th>Market</th>
+                    <th>Volume</th>
+                    <th>Flags</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fw in scan.flagged_wallets %}
+                <tr class="tier-{{ fw.confidence_tier.value | lower }}">
+                    <td>
+                        <span class="badge {{ fw.confidence_tier.value | lower }}">
+                            {{ fw.confidence_tier.value }} ({{ fw.confidence_score }})
+                        </span>
+                    </td>
+                    <td class="mono">
+                        <a href="/api/wallet/{{ fw.address }}" target="_blank">
+                            {{ fw.address[:8] }}&hellip;{{ fw.address[-6:] }}
+                        </a>
+                    </td>
+                    <td>{{ fw.market_question or fw.market_slug or '&mdash;' }}</td>
+                    <td class="num">${{ "{:,.0f}".format(fw.total_volume_usd) }}</td>
+                    <td>
+                        {% for flag in fw.flag_summary %}
+                        <span class="flag">{{ flag }}</span>
+                        {% endfor %}
+                    </td>
+                </tr>
+                {% endfor %}
+                {% if not scan.flagged_wallets %}
+                <tr><td colspan="5" class="empty">No suspicious wallets detected.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </section>
+
+    <footer>
+        <p>Data from <a href="https://allium.so" target="_blank">Allium</a> &middot; Polymarket on Polygon</p>
+    </footer>
+</body>
+</html>
